@@ -79,8 +79,16 @@ th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left}
 {L}div class="flash {{ 'flash-err' if c=='error' else '' }}"{R}{{ m }}{L}/div{R}
 {% endfor %}{% endwith %}
 {{ body|safe }}
-{L}/div{R}{L}/body{R}{L}/html{R}
+{L}/div{R}
+{% if request.path == '/' %}
+{L}footer style="text-align:center;padding:24px 16px;color:#6b7280;font-size:.82rem"{R}
+Gusto mo bang kumita bilang Rider o Aircon Technician sa GenSan?
+{L}a href="/partner" style="color:#059669;font-weight:800;text-decoration:underline"{R}Apply as DRB Partner &rarr;{L}/a{R}
+{L}/footer{R}
+{% endif %}
+{L}/body{R}{L}/html{R}
 ''')
+
 
 CUST = h('''
 {L}div class="grid"{R}
