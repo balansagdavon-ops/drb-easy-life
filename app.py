@@ -296,7 +296,25 @@ Piliin muna ang {L}strong{R}Approved{L}/strong{R} Partner account sa kaliwa para
 {% else %}{L}p style="color:#9ca3af;text-align:center;padding:30px 0"{R}Walang available jobs sa ngayon.{L}/p{R}{% endfor %}
 {% endif %}
 {L}/div{R}{L}/div{R}
+{% if ap and ap.status=='Approved' %}
+{L}script{R}
+let lastCount = {{ jobs|length }};
+function ringBell(){
+  try {
+    let ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1100, 880, 1320].forEach((f, i) => {
+      let o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + i * 0.15); o.stop(ctx.currentTime + i * 0.15 + 0.14);
+    });
+  } catch(e){}
+}
+if (lastCount > 0) ringBell();
+setInterval(() => { location.reload(); }, 10000);
+{L}/script{R}
+{% endif %}
 ''')
+
 
 ADML = h('''
 {L}div class="card" style="max-width:400px;margin:40px auto"{R}
