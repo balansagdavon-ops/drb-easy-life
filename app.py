@@ -64,8 +64,16 @@ th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left}
 {L}/head{R}{L}body{R}
 {L}nav{R}{L}div class="nav-in"{R}
 {L}a href="/" class="brand"{R}{L}span class="badge-drb"{R}DRB{L}/span{R} EASY LIFE {L}small style="font-weight:400;opacity:.85;font-size:.8rem"{R}| General Santos City{L}/small{R}{L}/a{R}
-{L}div class="nav-links"{R}{L}a href="/"{R}🏠 Book Now{L}/a{R}{L}a href="/partner"{R}🛵 Partner Portal{L}/a{R}{L}a href="/admin"{R}🔐 Admin{L}/a{R}{L}/div{R}
-{L}/div{R}{L}/nav{R}
+{L}div class="nav-links"{R}
+{% if request.path == '/' %}
+{L}span style="font-size:.82rem;opacity:.9;font-weight:700"{R}General Santos City{L}/span{R}
+{% elif request.path.startswith('/partner') %}
+{L}a href="/partner"{R}Partner Dashboard{L}/a{R}
+{% elif request.path.startswith('/admin') %}
+{L}a href="/admin"{R}Admin Control{L}/a{R}{L}a href="/"{R}View Customer Site{L}/a{R}
+{% endif %}
+{L}/div{R}{L}/div{R}{L}/nav{R}
+
 {L}div class="wrap"{R}
 {% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}
 {L}div class="flash {{ 'flash-err' if c=='error' else '' }}"{R}{{ m }}{L}/div{R}
@@ -287,7 +295,7 @@ ADML = h('''
 {L}h2 style="margin:0 0 6px"{R}🔐 DRB Admin Login{L}/h2{R}
 {L}p style="margin:0 0 14px;color:#6b7280;font-size:.85rem"{R}Ilagay ang password para pamahalaan ang partners at commissions.{L}/p{R}
 {L}form method="POST"{R}
-{L}input type="password" name="pw" placeholder="Admin Password (admin123)" required{R}
+{L}input type="password" name="pw" placeholder="Enter Admin Password" required{R}
 {L}button class="submit-em"{R}Login to Admin Panel{L}/button{R}
 {L}/form{R}{L}/div{R}
 ''')
@@ -385,7 +393,7 @@ def pdone(bid):
 @app.route('/admin', methods=['GET', 'POST'])
 def adm():
     if request.method == 'POST':
-        if request.form.get('pw') == 'admin123':
+        if request.form.get('pw') == 'badongbalansag05':
             session['adm'] = True
             return redirect('/admin')
         flash('Wrong password!', 'error')
