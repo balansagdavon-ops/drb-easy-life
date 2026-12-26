@@ -558,8 +558,8 @@ def adm():
         ps = c.execute('SELECT * FROM partners ORDER BY id DESC').fetchall()
         bk_list = c.execute('SELECT * FROM bookings ORDER BY id DESC LIMIT 40').fetchall()
         bl_list = c.execute('SELECT * FROM blocked_numbers ORDER BY created_at DESC').fetchall()
-             tc = list(c.execute("SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status IN('Accepted','Completed')").fetchone().values())[0]
-     cc = list(c.execute("SELECT COUNT(*) FROM bookings WHERE status='Completed'").fetchone().values())[0]
+         tc = list(c.execute("SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status IN('Accepted','Completed')").fetchone().values())[0]
+         cc = list(c.execute("SELECT COUNT(*) FROM bookings WHERE status='Completed'").fetchone().values())[0]
 
     return pg(ADMD, partners=ps, bookings=bk_list, blocked=bl_list, tc=tc, cc=cc)
 
