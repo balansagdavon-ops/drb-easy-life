@@ -25,7 +25,8 @@ class DBConn:
     def execute(self, sql, params=()):
         if self.pg:
             sql = sql.replace('?', '%s').replace('INTEGER PRIMARY KEY AUTOINCREMENT', 'SERIAL PRIMARY KEY')
-            for st in ['"Open"', '"Accepted"', '"Completed"', '"Cancelled"']:
+            for st in ['"Open"', '"Accepted"', '"Completed"', '"Cancelled"', '"Approved"', '"Pending"']:
+
                              sql = sql.replace(st, st.replace(chr(34), chr(39)))
 
             sql = sql.replace('INSERT OR IGNORE INTO blocked_numbers(phone,reason) VALUES(%s,%s)', 'INSERT INTO blocked_numbers(phone,reason) VALUES(%s,%s) ON CONFLICT (phone) DO NOTHING')
