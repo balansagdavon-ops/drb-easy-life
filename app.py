@@ -158,6 +158,11 @@ CUST = h('''
 {L}div class="svc-card" onclick="selVeh(this,'Multicab Cargo',350,45)"{R}🚚{L}b{R}Multicab{L}/b{R}{L}small{R}P350 + P45/km{L}/small{R}{L}/div{R}
 {L}/div{R}
 {L}div style="font-size:.8rem;font-weight:700;color:#065f46;margin-bottom:5px"{R}📍 I-click ang Mapa (1st = Pickup, 2nd = Drop-off) o i-type ang Street/Barangay:{L}/div{R}
+{L}div style="display:flex;gap:6px;margin-bottom:8px"{R}
+{L}input id="mapSearch" placeholder="🔍 Mag-search ng lugar sa GenSan (hal. KCC Mall, SM, Lagao, Calumpang)" style="margin:0" onkeydown="if(event.key==='Enter'){event.preventDefault();srchMap();}"{R}
+{L}button type="button" onclick="srchMap()" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:0 14px;font-weight:800;cursor:pointer;white-space:nowrap"{R}Search{L}/button{R}
+{L}/div{R}
+
 {L}div id="map"{R}{L}/div{R}
 {L}div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"{R}
 {L}input id="pIn" placeholder="Pickup Street / Brgy" oninput="calcD()"{R}
@@ -232,6 +237,53 @@ map.on('click',e=>{
   if(pts.length==2){revGeo(e.latlng.lat,e.latlng.lng,dIn);let km=Math.max(1,+(map.distance(pts[0],pts[1])/1000*1.25).toFixed(1));kmIn.value=km;calcD();}
 });
 function rstMap(){pts=[];mks.forEach(m=>map.removeLayer(m));mks=[];pIn.value='';dIn.value='';kmIn.value=2;calcD();}
+function srchMap(){
+  let q=mapSearch.value.trim();if(!q)return;
+  fetch('https://nominatim.openstreetmap' + '.org/search?format=json&limit=1&q='+encodeURIComponent(q+', General Santos City, Philippines'))
+  .then(r=>r.json()).then(d=>{
+    if(!d.length){alert('Hindi mahanap ang lugar sa GenSan. Subukan ang ibang landmark o pumili sa dropdown.');return;}
+    let lat=parseFloat(d[0].lat),lng=parseFloat(d[0].lon);
+    map.setView([lat,lng],16);
+    if(pts.length>=2)rstMap();
+    let ll={lat:lat,lng:lng};
+    pts.push(ll);mks.push(L.marker(ll).addTo(map));
+    if(pts.length==1)pIn.value=q;
+    if(pts.length==2){dIn.value=q;let km=Math.max(1,+(map.distance(pts[0],pts[1])/1000*1.25).toFixed(1));kmIn.value=km;calcD();}
+    mapSearch.value='';
+  }).catch(()=>alert('Error sa pag-search. Pumili na lang sa dropdown o i-click ang mapa.'));
+}
+const GS_COORDS = {
+  "KCC Mall of GenSan":[6.1182,125.1818],"SM City General Santos":[6.1154,125.1783],
+  "Robinsons Place GenSan":[6.1193,125.1862],"Gaisano Mall of GenSan":[6.1171,125.1774],
+  "Veranza Mall GenSan":[6.1189,125.1825],"Oval Plaza / City Hall":[6.1128,125.1717],
+  "Bulaong Terminal":[6.1144,125.1642],"GenSan Fish Port Complex":[6.0592,125.1503],
+  "GenSan Airport (Tambler)":[6.0580,125.0961],"Brgy. Labangal":[6.1086,125.1528],
+  "Brgy. Calumpang":[6.0858,125.1561],"Brgy. Lagao":[6.1264,125.1895],
+  "Brgy. Fatima (Uhaw)":[6.0715,125.1186],"Brgy. San Isidro":[6.1436,125.1831],
+  "Brgy. Apopong":[6.1362,125.1384],"Brgy. Bula":[6.1035,125.1852],
+  "Brgy. City Heights":[6.1292,125.1731],"Brgy. Dadiangas North":[6.1205,125.1715],
+  "Brgy. Dadiangas South":[6.1088,125.1722],"Brgy. Dadiangas East":[6.1145,125.1788],
+  "Brgy. Dadiangas West":[6.1122,125.1655],"Brgy. Tambler":[6.0465,125.1342],
+  "Brgy. Mabuhay":[6.1685,125.1692],"Brgy. Katangawan":[6.1552,125.2185]
+};
+function pickPlace(el, slot){
+  let c = GS_COORDS[el.value];
+  if(!c) return;
+  let ll = L.latLng(c[0], c[1]);
+  if(slot === 1){
+    if(mks[0]) map.removeLayer(mks[0]);
+    pts[0] = ll; mks[0] = L.marker(ll).addTo(map);
+  } else {
+    if(mks[1]) map.removeLayer(mks[1]);
+    pts[1] = ll; mks[1] = L.marker(ll).addTo(map);
+  }
+  map.setView(ll, 14);
+  if(pts[0] && pts[1]){
+    let km = Math.max(1, +(map.distance(pts[0], pts[1])/1000*1.25).toFixed(1));
+    kmIn.value = km; calcD();
+  }
+}
+
 function selVeh(el,v,b,r){document.querySelectorAll('.svc-card').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');veh=v;base=b;rate=r;sn.value=v;addLbl.innerText=v=='Motor'?'🛍️ Pabili / Queueing Service (+P20)':'💪 Heavy Lifting Helper (+P50)';calcD();}
 function setCat(c){cat=c;document.getElementById('cat').value=c;tDel.classList.toggle('active',c=='Delivery');tAir.classList.toggle('active',c=='Aircon');delBox.style.display=c=='Delivery'?'block':'none';airBox.style.display=c=='Aircon'?'block':'none';subBtn.innerText=c=='Delivery'?'✅ Book Delivery Now':'✅ Book Aircon Service';c=='Delivery'?calcD():calcA();}
 function calcD(){let km=parseFloat(kmIn.value)||2,ex=Math.max(0,km-2)*rate,ad=addOn.checked?(veh=='Motor'?20:50):0,tot=base+ex+ad;dp.innerText='P'+tot.toFixed(2);fDesc.innerText=veh+' • '+km+' km';tp.value=tot;cm.value=(tot*0.15).toFixed(2);dk.value=km;}
