@@ -25,7 +25,8 @@ class DBConn:
     def execute(self, sql, params=()):
         if self.pg:
             sql = sql.replace('?', '%s').replace('INTEGER PRIMARY KEY AUTOINCREMENT', 'SERIAL PRIMARY KEY')
-            for st in ['"Open"', '"Accepted"', '"Completed"', '"Cancelled"', '"Approved"', '"Pending"']:
+            for st in ['"Open"', '"Accepted"', '"Completed"', '"Cancelled"', '"Approved"', '"Pending"', '"1234"']:
+
 
                              sql = sql.replace(st, st.replace(chr(34), chr(39)))
 
