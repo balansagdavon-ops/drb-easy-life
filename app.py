@@ -164,10 +164,18 @@ CUST = h('''
 {L}/div{R}
 
 {L}div id="map"{R}{L}/div{R}
-{L}div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"{R}
-{L}input id="pIn" placeholder="Pickup Street / Brgy" oninput="calcD()"{R}
-{L}input id="dIn" placeholder="Drop-off Street / Brgy" oninput="calcD()"{R}
+{L}div style="position:relative;margin-bottom:8px"{R}
+{L}label style="font-size:.78rem;font-weight:800;color:#065f46;display:block;margin-bottom:3px"{R}📍 PICKUP LOCATION (Pindutin o i-type):{L}/label{R}
+{L}input id="pIn" placeholder="Pindutin para pumili ng lugar sa GenSan..." onfocus="openList(1)" oninput="filterList(1);calcD()" style="margin:0"{R}
+{L}div id="list1" style="display:none;max-height:170px;overflow-y:auto;border:1.5px solid #059669;border-radius:10px;background:#fff;margin-top:4px;box-shadow:0 6px 16px rgba(0,0,0,.12)"{R}{L}/div{R}
 {L}/div{R}
+
+{L}div style="position:relative;margin-bottom:10px"{R}
+{L}label style="font-size:.78rem;font-weight:800;color:#92400e;display:block;margin-bottom:3px"{R}🏁 DROP-OFF LOCATION (Pindutin o i-type):{L}/label{R}
+{L}input id="dIn" placeholder="Pindutin para pumili ng destination..." onfocus="openList(2)" oninput="filterList(2);calcD()" style="margin:0"{R}
+{L}div id="list2" style="display:none;max-height:170px;overflow-y:auto;border:1.5px solid #F59E0B;border-radius:10px;background:#fff;margin-top:4px;box-shadow:0 6px 16px rgba(0,0,0,.12)"{R}{L}/div{R}
+{L}/div{R}
+
 {L}div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"{R}
 {L}span style="font-size:.82rem;font-weight:700;white-space:nowrap"{R}Distance (km):{L}/span{R}
 {L}input type="number" id="kmIn" value="2" min="1" step="0.5" style="margin:0;width:90px" oninput="calcD()"{R}
@@ -257,17 +265,35 @@ const GS_COORDS = {
   "Robinsons Place GenSan":[6.1193,125.1862],"Gaisano Mall of GenSan":[6.1171,125.1774],
   "Veranza Mall GenSan":[6.1189,125.1825],"Oval Plaza / City Hall":[6.1128,125.1717],
   "Bulaong Terminal":[6.1144,125.1642],"GenSan Fish Port Complex":[6.0592,125.1503],
-  "GenSan Airport (Tambler)":[6.0580,125.0961],"Brgy. Labangal":[6.1086,125.1528],
-  "Brgy. Calumpang":[6.0858,125.1561],"Brgy. Lagao":[6.1264,125.1895],
-  "Brgy. Fatima (Uhaw)":[6.0715,125.1186],"Brgy. San Isidro":[6.1436,125.1831],
-  "Brgy. Apopong":[6.1362,125.1384],"Brgy. Bula":[6.1035,125.1852],
-  "Brgy. City Heights":[6.1292,125.1731],"Brgy. Dadiangas North":[6.1205,125.1715],
-  "Brgy. Dadiangas South":[6.1088,125.1722],"Brgy. Dadiangas East":[6.1145,125.1788],
-  "Brgy. Dadiangas West":[6.1122,125.1655],"Brgy. Tambler":[6.0465,125.1342],
-  "Brgy. Mabuhay":[6.1685,125.1692],"Brgy. Katangawan":[6.1552,125.2185]
+  "GenSan Airport (Tambler)":[6.0580,125.0961],"Lagao Gym / Public Market":[6.1248,125.1882],
+  "Brgy. Labangal":[6.1086,125.1528],"Brgy. Calumpang":[6.0858,125.1561],
+  "Brgy. Lagao":[6.1264,125.1895],"Brgy. Fatima (Uhaw)":[6.0715,125.1186],
+  "Brgy. San Isidro":[6.1436,125.1831],"Brgy. Apopong":[6.1362,125.1384],
+  "Brgy. Bula":[6.1035,125.1852],"Brgy. City Heights":[6.1292,125.1731],
+  "Brgy. Dadiangas North":[6.1205,125.1715],"Brgy. Dadiangas South":[6.1088,125.1722],
+  "Brgy. Dadiangas East":[6.1145,125.1788],"Brgy. Dadiangas West":[6.1122,125.1655],
+  "Brgy. Tambler":[6.0465,125.1342],"Brgy. Mabuhay":[6.1685,125.1692],
+  "Brgy. Katangawan":[6.1552,125.2185]
 };
-function pickPlace(el, slot){
-  let c = GS_COORDS[el.value];
+function openList(slot){
+  document.getElementById('list1').style.display = slot===1 ? 'block' : 'none';
+  document.getElementById('list2').style.display = slot===2 ? 'block' : 'none';
+  filterList(slot);
+}
+function filterList(slot){
+  let inp = document.getElementById(slot===1 ? 'pIn' : 'dIn');
+  let box = document.getElementById('list'+slot);
+  let q = inp.value.toLowerCase();
+  let items = Object.keys(GS_COORDS).filter(k => k.toLowerCase().includes(q));
+  if(!items.length){ box.style.display='none'; return; }
+  box.style.display = 'block';
+  box.innerHTML = items.map(k => '<div onclick="choosePlace('+slot+',\''+k+'\')" style="padding:10px 12px;border-bottom:1px solid #f3f4f6;font-size:.88rem;font-weight:700;cursor:pointer">📍 '+k+'</div>').join('');
+}
+function choosePlace(slot, name){
+  let inp = document.getElementById(slot===1 ? 'pIn' : 'dIn');
+  inp.value = name;
+  document.getElementById('list'+slot).style.display = 'none';
+  let c = GS_COORDS[name];
   if(!c) return;
   let ll = L.latLng(c[0], c[1]);
   if(slot === 1){
@@ -283,6 +309,7 @@ function pickPlace(el, slot){
     kmIn.value = km; calcD();
   }
 }
+
 
 function selVeh(el,v,b,r){document.querySelectorAll('.svc-card').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');veh=v;base=b;rate=r;sn.value=v;addLbl.innerText=v=='Motor'?'🛍️ Pabili / Queueing Service (+P20)':'💪 Heavy Lifting Helper (+P50)';calcD();}
 function setCat(c){cat=c;document.getElementById('cat').value=c;tDel.classList.toggle('active',c=='Delivery');tAir.classList.toggle('active',c=='Aircon');delBox.style.display=c=='Delivery'?'block':'none';airBox.style.display=c=='Aircon'?'block':'none';subBtn.innerText=c=='Delivery'?'✅ Book Delivery Now':'✅ Book Aircon Service';c=='Delivery'?calcD():calcA();}
