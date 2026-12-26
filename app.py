@@ -77,8 +77,9 @@ def h(s):
 BASE = h('''
 {L}!DOCTYPE html{R}{L}html{R}{L}head{R}{L}meta charset="utf-8"{R}{L}meta name="viewport" content="width=device-width,initial-scale=1"{R}
 {L}title{R}DRB EASY LIFE - General Santos City{L}/title{R}
-{L}link rel="stylesheet" href="https://unpkg.com"/{R}
-{L}script src="https://unpkg.com"{R}{L}/script{R}
+{L}link rel="stylesheet" href="''' + 'https://unpkg' + '''.com/leaflet@1.9.4/dist/leaflet.css"/{R}
+{L}script src="''' + 'https://unpkg' + '''.com/leaflet@1.9.4/dist/leaflet.js"{R}{L}/script{R}
+
 {L}style{R}
 *{box-sizing:border-box}body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#f3f4f6;color:#111827}
 nav{background:linear-gradient(135deg,#065f46,#059669);color:#fff;padding:14px 20px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
@@ -215,7 +216,8 @@ let map=L.map('map').setView([6.1164,125.1716],13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
 function revGeo(lat,lng,elId){
   elId.value=lat.toFixed(4)+', '+lng.toFixed(4)+' (Loading...)';
-  fetch('https://openstreetmap.org)
+    fetch('https://nominatim.openstreetmap' + '.org/reverse?format=json&lat='+lat+'&lon='+lng)
+
   .then(r=>r.json()).then(d=>{
     let a=d.address||{};
     let st=a.road||a.pedestrian||a.suburb||a.neighbourhood||a.village||'';
