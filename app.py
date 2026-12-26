@@ -251,18 +251,23 @@ body{padding-bottom:68px}
 let curSlot=1,pLL=null,dLL=null,pName='',dName='',curCat='Delivery',curSvc='Motor',curBase=45,curRate=10;
 let pMap=null,mvTmr=null;
 const GENSAN=[
-  {n:"KCC Mall of GenSan",c:[6.1182,125.1818]},{n:"SM City General Santos",c:[6.1154,125.1783]},
-  {n:"Robinsons Place GenSan",c:[6.1193,125.1862]},{n:"Gaisano Mall of GenSan",c:[6.1171,125.1774]},
-  {n:"Veranza Mall GenSan",c:[6.1189,125.1825]},{n:"Oval Plaza / City Hall",c:[6.1128,125.1717]},
-  {n:"Bulaong Terminal",c:[6.1144,125.1642]},{n:"GenSan Fish Port Complex",c:[6.0592,125.1503]},
-  {n:"GenSan Airport (Tambler)",c:[6.0580,125.0961]},{n:"Lagao Gym / Public Market",c:[6.1248,125.1882]},
+  {n:"Lagao Gym / Public Market",c:[6.1248,125.1882]},{n:"KCC Mall of GenSan",c:[6.1182,125.1818]},
+  {n:"SM City General Santos",c:[6.1154,125.1783]},{n:"Robinsons Place GenSan",c:[6.1193,125.1862]},
+  {n:"Gaisano Mall of GenSan",c:[6.1171,125.1774]},{n:"Veranza Mall GenSan",c:[6.1189,125.1825]},
+  {n:"Oval Plaza / City Hall",c:[6.1128,125.1717]},{n:"Bulaong Terminal",c:[6.1144,125.1642]},
+  {n:"GenSan Fish Port Complex",c:[6.0592,125.1503]},{n:"GenSan Airport (Tambler)",c:[6.0580,125.0961]},
+  {n:"MSU General Santos (Fatima)",c:[6.0682,125.1264]},{n:"NDDU (Notre Dame of Dadiangas)",c:[6.1178,125.1712]},
+  {n:"St. Elizabeth Hospital",c:[6.1195,125.1768]},{n:"GenSan Doctors Hospital",c:[6.1218,125.1762]},
+  {n:"Socsargen County Hospital",c:[6.1258,125.1845]},{n:"GenSan District Hospital (Lagao)",c:[6.1295,125.1912]},
+  {n:"Jollibee Highway / Pioneer",c:[6.1142,125.1718]},{n:"McDonald's Highway / Aparente",c:[6.1245,125.1812]},
   {n:"Brgy. Labangal",c:[6.1086,125.1528]},{n:"Brgy. Calumpang",c:[6.0858,125.1561]},
   {n:"Brgy. Lagao",c:[6.1264,125.1895]},{n:"Brgy. Fatima (Uhaw)",c:[6.0715,125.1186]},
   {n:"Brgy. San Isidro",c:[6.1436,125.1831]},{n:"Brgy. Apopong",c:[6.1362,125.1384]},
   {n:"Brgy. Bula",c:[6.1035,125.1852]},{n:"Brgy. City Heights",c:[6.1292,125.1731]},
   {n:"Brgy. Dadiangas North",c:[6.1205,125.1715]},{n:"Brgy. Dadiangas South",c:[6.1088,125.1722]},
   {n:"Brgy. Dadiangas East",c:[6.1145,125.1788]},{n:"Brgy. Dadiangas West",c:[6.1122,125.1655]},
-  {n:"Brgy. Tambler",c:[6.0465,125.1342]},{n:"Brgy. Mabuhay",c:[6.1685,125.1692]}
+  {n:"Brgy. Tambler",c:[6.0465,125.1342]},{n:"Brgy. Mabuhay",c:[6.1685,125.1692]},
+  {n:"Brgy. Katangawan",c:[6.1552,125.2185]},{n:"Brgy. Tinagacan",c:[6.2185,125.2042]}
 ];
 function swTab(t){
   tabHome.style.display=t==='H'?'block':'none';
@@ -308,15 +313,102 @@ function filterMx(){
 }
 function geoSearch(){
   let q=mxSrch.value.trim();if(!q)return;
+  let ql=q.toLowerCase();
+  let hit=GENSAN.find(x=>x.n.toLowerCase().includes(ql));
+  if(hit){
+    pMap.setView(hit.c,16);
+    mxAddr.innerText=hit.n;
+    return;
+  }
   mxAddr.innerText='Searching '+q+'...';
-  fetch('https://nominatim.openstreetmap' + '.org/search?format=json&limit=1&q='+encodeURIComponent(q+', General Santos City, Philippines'))
+  fetch('https://nominatim.openstreetmap' + '.org/search?format=json&limit=1&viewbox=125.05,6.25,125.25,6.02&bounded=1&q='+encodeURIComponent(q+', General Santos'))
   .then(r=>r.json()).then(d=>{
-    if(!d.length){mxAddr.innerText=q+', GenSan';return;}
+    if(!d.length){alert('Hindi mahanap ang "'+q+'". Pumili sa listahan sa ibaba o i-drag ang mapa.');mxAddr.innerText=q+', GenSan';return;}
     let lat=parseFloat(d[0].lat),lng=parseFloat(d[0].lon);
     pMap.setView([lat,lng],16);
-    mxAddr.innerText=q;
+    mxAddr.innerText=d[0].display_name.split(',').slice(0,2).join(',');
   }).catch(()=>{mxAddr.innerText=q+', GenSan';});
 }
+const GENSAN=[
+  {n:"Lagao Gym / Public Market",c:[6.1248,125.1882]},{n:"KCC Mall of GenSan",c:[6.1182,125.1818]},
+  {n:"SM City General Santos",c:[6.1154,125.1783]},{n:"Robinsons Place GenSan",c:[6.1193,125.1862]},
+  {n:"Gaisano Mall of GenSan",c:[6.1171,125.1774]},{n:"Veranza Mall GenSan",c:[6.1189,125.1825]},
+  {n:"Oval Plaza / City Hall",c:[6.1128,125.1717]},{n:"Bulaong Terminal",c:[6.1144,125.1642]},
+  {n:"GenSan Fish Port Complex",c:[6.0592,125.1503]},{n:"GenSan Airport (Tambler)",c:[6.0580,125.0961]},
+  {n:"MSU General Santos (Fatima)",c:[6.0682,125.1264]},{n:"NDDU (Notre Dame of Dadiangas)",c:[6.1178,125.1712]},
+  {n:"St. Elizabeth Hospital",c:[6.1195,125.1768]},{n:"GenSan Doctors Hospital",c:[6.1218,125.1762]},
+  {n:"Socsargen County Hospital",c:[6.1258,125.1845]},{n:"GenSan District Hospital (Lagao)",c:[6.1295,125.1912]},
+  {n:"Jollibee Highway / Pioneer",c:[6.1142,125.1718]},{n:"McDonald's Highway / Aparente",c:[6.1245,125.1812]},
+  {n:"Brgy. Labangal",c:[6.1086,125.1528]},{n:"Brgy. Calumpang",c:[6.0858,125.1561]},
+  {n:"Brgy. Lagao",c:[6.1264,125.1895]},{n:"Brgy. Fatima (Uhaw)",c:[6.0715,125.1186]},
+  {n:"Brgy. San Isidro",c:[6.1436,125.1831]},{n:"Brgy. Apopong",c:[6.1362,125.1384]},
+  {n:"Brgy. Bula",c:[6.1035,125.1852]},{n:"Brgy. City Heights",c:[6.1292,125.1731]},
+  {n:"Brgy. Dadiangas North",c:[6.1205,125.1715]},{n:"Brgy. Dadiangas South",c:[6.1088,125.1722]},
+  {n:"Brgy. Dadiangas East",c:[6.1145,125.1788]},{n:"Brgy. Dadiangas West",c:[6.1122,125.1655]},
+  {n:"Brgy. Tambler",c:[6.0465,125.1342]},{n:"Brgy. Mabuhay",c:[6.1685,125.1692]},
+  {n:"Brgy. Katangawan",c:[6.1552,125.2185]},{n:"Brgy. Tinagacan",c:[6.2185,125.2042]}
+];
+function swTab(t){
+  tabHome.style.display=t==='H'?'block':'none';
+  tabAct.style.display=t==='A'?'block':'none';
+  navH.classList.toggle('on',t==='H');
+  navA.classList.toggle('on',t==='A');
+}
+function openPicker(slot){
+  curSlot=slot;
+  mxModal.style.display='flex';
+  mxSrch.value='';
+  renderMx(GENSAN);
+  let start=(slot===1&&pLL)?pLL:(slot===2&&dLL)?dLL:[6.1164,125.1716];
+  if(!pMap){
+    pMap=L.map('pickMap').setView(start,15);
+    L.tileLayer('https://{s}.tile.openstreetmap' + '.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(pMap);
+    pMap.on('moveend',()=>{
+      clearTimeout(mvTmr);
+      mvTmr=setTimeout(()=>{
+        let ctr=pMap.getCenter();
+        revPin(ctr.lat,ctr.lng);
+      },350);
+    });
+  } else {
+    setTimeout(()=>{pMap.invalidateSize();pMap.setView(start,15);},100);
+  }
+  revPin(start[0],start[1]);
+}
+function closePicker(){mxModal.style.display='none';}
+function renderMx(arr){
+  mxList.innerHTML='';
+  arr.forEach(item=>{
+    let d=document.createElement('div');
+    d.className='mx-pitem';
+    d.textContent='📍 '+item.n;
+    d.onclick=()=>{mxAddr.innerText=item.n;pMap.setView(item.c,16);};
+    mxList.appendChild(d);
+  });
+}
+function filterMx(){
+  let q=mxSrch.value.toLowerCase();
+  renderMx(GENSAN.filter(x=>x.n.toLowerCase().includes(q)));
+}
+function geoSearch(){
+  let q=mxSrch.value.trim();if(!q)return;
+  let ql=q.toLowerCase();
+  let hit=GENSAN.find(x=>x.n.toLowerCase().includes(ql));
+  if(hit){
+    pMap.setView(hit.c,16);
+    mxAddr.innerText=hit.n;
+    return;
+  }
+  mxAddr.innerText='Searching '+q+'...';
+  fetch('https://nominatim.openstreetmap' + '.org/search?format=json&limit=1&viewbox=125.05,6.25,125.25,6.02&bounded=1&q='+encodeURIComponent(q+', General Santos'))
+  .then(r=>r.json()).then(d=>{
+    if(!d.length){alert('Hindi mahanap ang "'+q+'". Pumili sa listahan sa ibaba o i-drag ang mapa.');mxAddr.innerText=q+', GenSan';return;}
+    let lat=parseFloat(d[0].lat),lng=parseFloat(d[0].lon);
+    pMap.setView([lat,lng],16);
+    mxAddr.innerText=d[0].display_name.split(',').slice(0,2).join(',');
+  }).catch(()=>{mxAddr.innerText=q+', GenSan';});
+}
+
 function revPin(lat,lng){
   mxAddr.innerText=lat.toFixed(4)+', '+lng.toFixed(4)+' (Locating...)';
   fetch('https://nominatim.openstreetmap' + '.org/reverse?format=json&lat='+lat+'&lon='+lng)
