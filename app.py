@@ -219,10 +219,19 @@ body{padding-bottom:68px}
 {L}div style="padding:10px 0;border-bottom:1px solid #f3f4f6;display:flex;justify-content:space-between;align-items:center;gap:8px"{R}
 {L}div{R}{L}b{R}{{ b.service_name }}{L}/b{R} {L}span class="badge b-{{ b.status }}"{R}{{ b.status }}{L}/span{R}{L}br{R}
 {L}small style="color:#4b5563"{R}📍 {{ b.pickup_address }} {% if b.dropoff_address %}→ {{ b.dropoff_address }}{% endif %}{L}/small{R}{L}/div{R}
-{L}b style="color:#059669"{R}P{{ "%.0f"|format(b.total_price) }}{L}/b{R}
+{L}div style="text-align:right"{R}
+{L}b style="color:#059669;display:block"{R}P{{ "%.0f"|format(b.total_price) }}{L}/b{R}
+{% if b.status == "Open" %}
+{L}form method="POST" action="/cancel/{{ b.id }}" style="margin-top:4px" onsubmit="return confirm('I-cancel ang booking na ito?')"{R}
+{L}input type="hidden" name="phone" value="{{ b.customer_phone }}"{R}
+{L}button style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:6px;padding:2px 8px;font-size:.72rem;font-weight:800;cursor:pointer"{R}✕ Cancel{L}/button{R}
+{L}/form{R}
+{% endif %}
+{L}/div{R}
 {L}/div{R}
 {% else %}{L}p style="color:#6b7280;font-size:.88rem"{R}Wala pang booking ngayon.{L}/p{R}{% endfor %}
 {L}/div{R}{L}/div{R}
+
 
 {L}div id="mxModal" class="mx-modal"{R}
 {L}div class="mx-mtop"{R}
@@ -376,8 +385,10 @@ function prepBook(){
   if(!pName){alert('Pindutin muna ang Pickup Location!');return false;}
   if(curCat==='Delivery'&&!dName){alert('Pindutin muna ang Drop-off Location!');return false;}
   pa.value=pName;da.value=curCat==='Delivery'?dName:'';
+  subBtn.disabled=true;subBtn.innerText='⏳ Submitting...';
   return true;
 }
+
 {L}/script{R}
 ''')
 
@@ -598,6 +609,16 @@ def bk():
         c.execute('INSERT INTO bookings(customer_name,customer_phone,category,service_name,pickup_address,dropoff_address,distance_km,addon_note,total_price,commission) VALUES(?,?,?,?,?,?,?,?,?,?)',
                   (f['customer_name'], ph, f['category'], f['service_name'], f['pickup_address'], f.get('dropoff_address', ''), float(f.get('distance_km') or 0), f.get('addon_note', ''), float(f['total_price']), float(f['commission'])))
     flash('Booking submitted! Tatawagan ka ng rider/tech para i-confirm.', 'success')
+    return redirect('/')
+@app.route(f'/cancel/{chr(60)}int:bid{chr(62)}', methods=['POST'])
+def cust_cancel(bid):
+    with get_db() as c:
+        b = c.execute('SELECT * FROM bookings WHERE id=?', (bid,)).fetchone()
+        if b and b['status'] == 'Open':
+            c.execute("UPDATE bookings SET status='Cancelled' WHERE id=?", (bid,))
+            flash('Na-cancel na ang booking mo!', 'success')
+        else:
+            flash('Hindi na ma-cancel dahil may rider nang tumanggap o tapos na.', 'error')
     return redirect('/')
 
 @app.route('/partner')
