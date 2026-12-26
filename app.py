@@ -134,15 +134,65 @@ Gusto mo bang kumita bilang Rider o Aircon Technician sa GenSan?
 {L}/body{R}{L}/html{R}
 ''')
 CUST = h('''
-{L}div class="grid"{R}
-{L}div class="card"{R}
-{L}h2 style="margin:0 0 4px;font-size:1.3rem"{R}Mag-book sa GenSan Ngayon{L}/h2{R}
-{L}p style="margin:0 0 14px;color:#6b7280;font-size:.86rem"{R}Mabilis na delivery, cargo hauling, at aircon cleaning/repair.{L}/p{R}
-{L}div class="tabs"{R}
-{L}button type="button" class="tab-btn active" id="tDel" onclick="setCat('Delivery')"{R}🛵 Delivery &amp; Cargo{L}/button{R}
-{L}button type="button" class="tab-btn" id="tAir" onclick="setCat('Aircon')"{R}❄️ Aircon Services{L}/button{R}
+{L}style{R}
+.mx-box{background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 16px rgba(0,0,0,.07);margin-bottom:14px}
+.mx-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:#f9fafb;border:1.5px solid #e5e7eb;cursor:pointer;margin-bottom:8px;transition:.15s}
+.mx-row:active{background:#ecfdf5;border-color:#059669}
+.dot-r{width:14px;height:14px;border-radius:50%;border:4px solid #ef4444;flex-shrink:0}
+.dot-b{width:14px;height:14px;border-radius:50%;border:4px solid #2563eb;flex-shrink:0}
+.mx-lbl{font-size:.72rem;font-weight:800;color:#6b7280;text-transform:uppercase}
+.mx-val{font-size:.95rem;font-weight:800;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px}
+.svc-strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.svc-pill{min-width:112px;border:2px solid #e5e7eb;border-radius:14px;padding:10px 8px;text-align:center;cursor:pointer;background:#fff;flex-shrink:0;transition:.15s}
+.svc-pill.sel{border-color:#F59E0B;background:#fffbeb;box-shadow:0 4px 10px rgba(245,158,11,.2)}
+.mx-modal{display:none;position:fixed;inset:0;background:#fff;z-index:9999;flex-direction:column}
+.mx-mtop{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#065f46;color:#fff}
+.mx-pin-wrap{position:relative;flex:1;min-height:240px}
+#pickMap{width:100%;height:100%}
+.center-pin{position:absolute;top:50%;left:50%;transform:translate(-50%,-100%);font-size:2.3rem;z-index:500;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.mx-plist{max-height:145px;overflow-y:auto;border-top:1px solid #e5e7eb;background:#fff}
+.mx-pitem{padding:10px 14px;border-bottom:1px solid #f3f4f6;font-size:.86rem;font-weight:700;cursor:pointer}
+.mx-mbot{padding:12px 14px;background:#fff;border-top:1.5px solid #e5e7eb;box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.bnav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e5e7eb;display:flex;justify-content:space-around;padding:8px 0;z-index:900}
+.bnav button,.bnav a{background:none;border:none;font-size:.75rem;font-weight:800;color:#6b7280;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.bnav .on{color:#059669}
+body{padding-bottom:68px}
+{L}/style{R}
+
+{L}div id="tabHome"{R}
+{L}div class="mx-box"{R}
+{L}div class="mx-row" onclick="openPicker(1)"{R}
+{L}div class="dot-r"{R}{L}/div{R}
+{L}div style="flex:1;min-width:0"{R}{L}div class="mx-lbl"{R}Pickup Location (Pindutin){L}/div{R}{L}div class="mx-val" id="pTxt"{R}Piliin sa mapa o listahan...{L}/div{R}{L}/div{R}
+{L}span style="color:#9ca3af;font-weight:900"{R}›{L}/span{R}
 {L}/div{R}
-{L}form method="POST" action="/book" onsubmit="return prep()"{R}
+
+{L}div class="mx-row" onclick="openPicker(2)" id="dropRow"{R}
+{L}div class="dot-b"{R}{L}/div{R}
+{L}div style="flex:1;min-width:0"{R}{L}div class="mx-lbl"{R}Drop-off Location (Pindutin){L}/div{R}{L}div class="mx-val" id="dTxt"{R}Saan ihahatid?{L}/div{R}{L}/div{R}
+{L}span style="color:#9ca3af;font-weight:900"{R}›{L}/span{R}
+{L}/div{R}
+
+{L}input name="addon_note" placeholder="🏢 House #, Landmark, o Listahan ng Pabili..." style="margin:4px 0 0;background:#f9fafb"{R}
+{L}/div{R}
+
+{L}div class="mx-box"{R}
+{L}div style="font-size:.78rem;font-weight:800;color:#6b7280;margin-bottom:8px"{R}PILIIN ANG SERVICE SA GENSAN:{L}/div{R}
+{L}div class="svc-strip"{R}
+{L}div class="svc-pill sel" onclick="pickSvc(this,'Delivery','Motor',45,10)"{R}{L}div style="font-size:1.5rem"{R}🛵{L}/div{R}{L}b{R}Motor{L}/b{R}{L}div style="font-size:.74rem;color:#059669;font-weight:800"{R}from P45{L}/div{R}{L}/div{R}
+{L}div class="svc-pill" onclick="pickSvc(this,'Delivery','Tricycle',120,25)"{R}{L}div style="font-size:1.5rem"{R}🛺{L}/div{R}{L}b{R}Tricycle{L}/b{R}{L}div style="font-size:.74rem;color:#059669;font-weight:800"{R}from P120{L}/div{R}{L}/div{R}
+{L}div class="svc-pill" onclick="pickSvc(this,'Delivery','Multicab Cargo',350,45)"{R}{L}div style="font-size:1.5rem"{R}🚚{L}/div{R}{L}b{R}Multicab{L}/b{R}{L}div style="font-size:.74rem;color:#059669;font-weight:800"{R}from P350{L}/div{R}{L}/div{R}
+{L}div class="svc-pill" onclick="pickSvc(this,'Aircon','Window Aircon Cleaning',500,0)"{R}{L}div style="font-size:1.5rem"{R}❄️{L}/div{R}{L}b{R}Aircon Clean{L}/b{R}{L}div style="font-size:.74rem;color:#059669;font-weight:800"{R}P500 fixed{L}/div{R}{L}/div{R}
+{L}div class="svc-pill" onclick="pickSvc(this,'Aircon','Split-Type Aircon Cleaning',1000,0)"{R}{L}div style="font-size:1.5rem"{R}🌬️{L}/div{R}{L}b{R}Split-Type{L}/b{R}{L}div style="font-size:.74rem;color:#059669;font-weight:800"{R}P1,000 fixed{L}/div{R}{L}/div{R}
+{L}div class="svc-pill" onclick="pickSvc(this,'Aircon','Aircon Repair / Freon',800,0)"{R}{L}div style="font-size:1.5rem"{R}🔧{L}/div{R}{L}b{R}AC Repair{L}/b{R}{L}div style="font-size:.74rem;color:#059669;font-weight:800"{R}from P800{L}/div{R}{L}/div{R}
+{L}/div{R}
+
+{L}div id="delOpts" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:.82rem"{R}
+{L}label style="display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer"{R}{L}input type="checkbox" id="addOn" onchange="recalc()" style="width:auto;margin:0"{R}{L}span id="addLbl"{R}🛍️ Pabili (+P20){L}/span{R}{L}/label{R}
+{L}div style="display:flex;align-items:center;gap:4px"{R}{L}b{R}KM:{L}/b{R}{L}input type="number" id="kmIn" value="2" min="1" step="0.5" oninput="recalc()" style="width:62px;padding:6px;margin:0;text-align:center"{R}{L}/div{R}
+{L}/div{R}
+
+{L}form method="POST" action="/book" onsubmit="return prepBook()"{R}
 {L}input type="hidden" name="category" id="cat" value="Delivery"{R}
 {L}input type="hidden" name="service_name" id="sn" value="Motor"{R}
 {L}input type="hidden" name="pickup_address" id="pa"{R}
@@ -151,178 +201,172 @@ CUST = h('''
 {L}input type="hidden" name="total_price" id="tp" value="45"{R}
 {L}input type="hidden" name="commission" id="cm" value="6.75"{R}
 
-{L}div id="delBox"{R}
-{L}div class="svc-grid"{R}
-{L}div class="svc-card sel" onclick="selVeh(this,'Motor',45,10)"{R}🛵{L}b{R}Motor{L}/b{R}{L}small{R}P45 + P10/km{L}/small{R}{L}/div{R}
-{L}div class="svc-card" onclick="selVeh(this,'Tricycle Cargo',120,25)"{R}🛺{L}b{R}Tricycle{L}/b{R}{L}small{R}P120 + P25/km{L}/small{R}{L}/div{R}
-{L}div class="svc-card" onclick="selVeh(this,'Multicab Cargo',350,45)"{R}🚚{L}b{R}Multicab{L}/b{R}{L}small{R}P350 + P45/km{L}/small{R}{L}/div{R}
-{L}/div{R}
-{L}div style="font-size:.8rem;font-weight:700;color:#065f46;margin-bottom:5px"{R}📍 I-click ang Mapa (1st = Pickup, 2nd = Drop-off) o i-type ang Street/Barangay:{L}/div{R}
-{L}div style="display:flex;gap:6px;margin-bottom:8px"{R}
-{L}input id="mapSearch" placeholder="🔍 Mag-search ng lugar sa GenSan (hal. KCC Mall, SM, Lagao, Calumpang)" style="margin:0" onkeydown="if(event.key==='Enter'){event.preventDefault();srchMap();}"{R}
-{L}button type="button" onclick="srchMap()" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:0 14px;font-weight:800;cursor:pointer;white-space:nowrap"{R}Search{L}/button{R}
-{L}/div{R}
-
-{L}div id="map"{R}{L}/div{R}
-{L}div style="position:relative;margin-bottom:8px"{R}
-{L}label style="font-size:.78rem;font-weight:800;color:#065f46;display:block;margin-bottom:3px"{R}📍 PICKUP LOCATION (Pindutin o i-type):{L}/label{R}
-{L}input id="pIn" placeholder="Pindutin para pumili ng lugar sa GenSan..." onfocus="openList(1)" oninput="filterList(1);calcD()" style="margin:0"{R}
-{L}div id="list1" style="display:none;max-height:170px;overflow-y:auto;border:1.5px solid #059669;border-radius:10px;background:#fff;margin-top:4px;box-shadow:0 6px 16px rgba(0,0,0,.12)"{R}{L}/div{R}
-{L}/div{R}
-
-{L}div style="position:relative;margin-bottom:10px"{R}
-{L}label style="font-size:.78rem;font-weight:800;color:#92400e;display:block;margin-bottom:3px"{R}🏁 DROP-OFF LOCATION (Pindutin o i-type):{L}/label{R}
-{L}input id="dIn" placeholder="Pindutin para pumili ng destination..." onfocus="openList(2)" oninput="filterList(2);calcD()" style="margin:0"{R}
-{L}div id="list2" style="display:none;max-height:170px;overflow-y:auto;border:1.5px solid #F59E0B;border-radius:10px;background:#fff;margin-top:4px;box-shadow:0 6px 16px rgba(0,0,0,.12)"{R}{L}/div{R}
-{L}/div{R}
-
-{L}div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"{R}
-{L}span style="font-size:.82rem;font-weight:700;white-space:nowrap"{R}Distance (km):{L}/span{R}
-{L}input type="number" id="kmIn" value="2" min="1" step="0.5" style="margin:0;width:90px" oninput="calcD()"{R}
-{L}button type="button" onclick="rstMap()" style="padding:9px 12px;border-radius:8px;border:1px solid #d1d5db;background:#fff;cursor:pointer;font-size:.8rem;font-weight:700"{R}Reset Pins{L}/button{R}
-{L}/div{R}
-{L}label style="font-size:.86rem;display:flex;align-items:center;gap:8px;margin-bottom:12px;cursor:pointer"{R}
-{L}input type="checkbox" id="addOn" onchange="calcD()" style="width:auto;margin:0"{R}
-{L}span id="addLbl"{R}🛍️ Pabili / Queueing Service (+P20){L}/span{R}
-{L}/label{R}
-{L}/div{R}
-
-{L}div id="airBox" style="display:none"{R}
-{L}select name="air_srv" id="aType" onchange="calcA()"{R}
-{L}option value="Window Aircon Cleaning" data-p="500"{R}❄️ Window Aircon Cleaning - P500{L}/option{R}
-{L}option value="Split-Type Aircon Cleaning" data-p="1000"{R}❄️ Split-Type Aircon Cleaning - P1,000{L}/option{R}
-{L}option value="Aircon Repair / Freon" data-p="800"{R}🔧 Repair / Freon Checkup - Starts at P800{L}/option{R}
-{L}/select{R}
-{L}input id="aAddr" placeholder="Home / Office Address sa GenSan"{R}
-{L}/div{R}
-
-{L}input name="addon_note" id="notes_box" placeholder="Exact Details (House #, Landmark, o Listahan ng Pabili)"{R}
 {L}div class="fare-box"{R}
-{L}div{R}{L}div style="font-size:.75rem;font-weight:800;color:#065f46"{R}ESTIMATED TOTAL FARE{L}/div{R}{L}small id="fDesc" style="color:#4b5563"{R}Base 2km included{L}/small{R}{L}/div{R}
+{L}div{R}{L}div style="font-size:.72rem;font-weight:800;color:#065f46"{R}ESTIMATED FARE (CASH){L}/div{R}{L}small id="fDesc" style="color:#047857;font-weight:700"{R}Motor • 2 km{L}/small{R}{L}/div{R}
 {L}div style="font-size:1.75rem;font-weight:900;color:#059669" id="dp"{R}P45.00{L}/div{R}
 {L}/div{R}
-{L}div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"{R}
-{L}input name="customer_name" required placeholder="Pangalan Mo"{R}
-{L}input name="customer_phone" required placeholder="Mobile # (09171234567)"{R}
-{L}/div{R}
-{L}button class="submit-em" id="subBtn"{R}✅ Book Delivery Now{L}/button{R}
-{L}/form{R}{L}/div{R}
 
-{L}div class="card card-gold"{R}
-{L}h3 style="margin:0 0 12px;font-size:1.1rem"{R}📡 Live Bookings Feed (GenSan){L}/h3{R}
+{L}div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"{R}
+{L}input name="customer_name" required placeholder="Pangalan mo"{R}
+{L}input name="customer_phone" required type="tel" maxlength="11" pattern="09[0-9]{9}" placeholder="09XXXXXXXXX"{R}
+{L}/div{R}
+{L}button type="submit" class="submit-gd" id="subBtn"{R}✅ ORDER / BOOK NOW{L}/button{R}
+{L}/form{R}{L}/div{R}{L}/div{R}
+{L}div id="tabAct" style="display:none"{R}
+{L}div class="mx-box"{R}
+{L}h3 style="margin:0 0 10px;font-size:1.05rem"{R}📋 Live Bookings & Activity (GenSan){L}/h3{R}
 {% for b in bookings %}
-{L}div class="feed-item"{R}
-{L}div style="display:flex;justify-content:space-between;align-items:center"{R}
-{L}strong{R}#{{ b.id }} &bull; {{ b.service_name }}{L}/strong{R}
-{L}span class="pill"{R}{{ b.status }}{{ ' - '+b.partner_name if b.partner_name else '' }}{L}/span{R}
+{L}div style="padding:10px 0;border-bottom:1px solid #f3f4f6;display:flex;justify-content:space-between;align-items:center;gap:8px"{R}
+{L}div{R}{L}b{R}{{ b.service_name }}{L}/b{R} {L}span class="badge b-{{ b.status }}"{R}{{ b.status }}{L}/span{R}{L}br{R}
+{L}small style="color:#4b5563"{R}📍 {{ b.pickup_address }} {% if b.dropoff_address %}→ {{ b.dropoff_address }}{% endif %}{L}/small{R}{L}/div{R}
+{L}b style="color:#059669"{R}P{{ "%.0f"|format(b.total_price) }}{L}/b{R}
 {L}/div{R}
-{L}div style="font-size:.83rem;color:#374151;margin-top:5px"{R}
-📍 {{ b.pickup_address }} {% if b.category=='Delivery' %}{L}br{R}🏁 {{ b.dropoff_address }} ({{ b.distance_km }}km){% endif %}
-{L}/div{R}
-{L}div style="font-size:.82rem;font-weight:800;color:#059669;margin-top:6px"{R}Total Fare: P{{ '%.2f'|format(b.total_price) }}{L}/div{R}
-{L}/div{R}
-{% else %}{L}p style="color:#9ca3af;font-size:.9rem"{R}Wala pang booking ngayon.{L}/p{R}{% endfor %}
+{% else %}{L}p style="color:#6b7280;font-size:.88rem"{R}Wala pang booking ngayon.{L}/p{R}{% endfor %}
 {L}/div{R}{L}/div{R}
+
+{L}div id="mxModal" class="mx-modal"{R}
+{L}div class="mx-mtop"{R}
+{L}button type="button" onclick="closePicker()" style="background:none;border:none;color:#fff;font-size:1.3rem;font-weight:900;cursor:pointer;padding:0 6px"{R}‹{L}/button{R}
+{L}input id="mxSrch" placeholder="Enter an address or landmark in GenSan..." oninput="filterMx()" onkeydown="if(event.key==='Enter'){event.preventDefault();geoSearch();}" style="margin:0;padding:9px 12px;font-size:.9rem"{R}
+{L}button type="button" onclick="geoSearch()" style="background:#F59E0B;color:#111827;border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer"{R}Go{L}/button{R}
+{L}/div{R}
+{L}div class="mx-pin-wrap"{R}
+{L}div id="pickMap"{R}{L}/div{R}
+{L}div class="center-pin"{R}📍{L}/div{R}
+{L}/div{R}
+{L}div id="mxList" class="mx-plist"{R}{L}/div{R}
+{L}div class="mx-mbot"{R}
+{L}div style="font-size:.72rem;font-weight:800;color:#6b7280"{R}PINNED ADDRESS (I-drag ang mapa para itama):{L}/div{R}
+{L}div id="mxAddr" style="font-size:.95rem;font-weight:900;color:#111827;margin:3px 0 10px"{R}General Santos City{L}/div{R}
+{L}button type="button" onclick="confirmPin()" class="submit-gd" style="margin:0"{R}Done{L}/button{R}
+{L}/div{R}{L}/div{R}
+
+{L}div class="bnav"{R}
+{L}button type="button" id="navH" class="on" onclick="swTab('H')"{R}{L}span style="font-size:1.2rem"{R}🏠{L}/span{R}Home{L}/button{R}
+{L}button type="button" id="navA" onclick="swTab('A')"{R}{L}span style="font-size:1.2rem"{R}📋{L}/span{R}Activity{L}/button{R}
+{L}a href="/partner"{R}{L}span style="font-size:1.2rem"{R}🛵{L}/span{R}Rider / Menu{L}/a{R}
+{L}/div{R}
+
 {L}script{R}
-let base=45,rate=10,veh='Motor',cat='Delivery',pts=[],mks=[];
-let map=L.map('map').setView([6.1164,125.1716],13);
-L.tileLayer('https://{s}.tile.openstreetmap' + '.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
-function revGeo(lat,lng,elId){
-  elId.value=lat.toFixed(4)+', '+lng.toFixed(4)+' (Loading...)';
+let curSlot=1,pLL=null,dLL=null,pName='',dName='',curCat='Delivery',curSvc='Motor',curBase=45,curRate=10;
+let pMap=null,mvTmr=null;
+const GENSAN=[
+  {n:"KCC Mall of GenSan",c:[6.1182,125.1818]},{n:"SM City General Santos",c:[6.1154,125.1783]},
+  {n:"Robinsons Place GenSan",c:[6.1193,125.1862]},{n:"Gaisano Mall of GenSan",c:[6.1171,125.1774]},
+  {n:"Veranza Mall GenSan",c:[6.1189,125.1825]},{n:"Oval Plaza / City Hall",c:[6.1128,125.1717]},
+  {n:"Bulaong Terminal",c:[6.1144,125.1642]},{n:"GenSan Fish Port Complex",c:[6.0592,125.1503]},
+  {n:"GenSan Airport (Tambler)",c:[6.0580,125.0961]},{n:"Lagao Gym / Public Market",c:[6.1248,125.1882]},
+  {n:"Brgy. Labangal",c:[6.1086,125.1528]},{n:"Brgy. Calumpang",c:[6.0858,125.1561]},
+  {n:"Brgy. Lagao",c:[6.1264,125.1895]},{n:"Brgy. Fatima (Uhaw)",c:[6.0715,125.1186]},
+  {n:"Brgy. San Isidro",c:[6.1436,125.1831]},{n:"Brgy. Apopong",c:[6.1362,125.1384]},
+  {n:"Brgy. Bula",c:[6.1035,125.1852]},{n:"Brgy. City Heights",c:[6.1292,125.1731]},
+  {n:"Brgy. Dadiangas North",c:[6.1205,125.1715]},{n:"Brgy. Dadiangas South",c:[6.1088,125.1722]},
+  {n:"Brgy. Dadiangas East",c:[6.1145,125.1788]},{n:"Brgy. Dadiangas West",c:[6.1122,125.1655]},
+  {n:"Brgy. Tambler",c:[6.0465,125.1342]},{n:"Brgy. Mabuhay",c:[6.1685,125.1692]}
+];
+function swTab(t){
+  tabHome.style.display=t==='H'?'block':'none';
+  tabAct.style.display=t==='A'?'block':'none';
+  navH.classList.toggle('on',t==='H');
+  navA.classList.toggle('on',t==='A');
+}
+function openPicker(slot){
+  curSlot=slot;
+  mxModal.style.display='flex';
+  mxSrch.value='';
+  renderMx(GENSAN);
+  let start=(slot===1&&pLL)?pLL:(slot===2&&dLL)?dLL:[6.1164,125.1716];
+  if(!pMap){
+    pMap=L.map('pickMap').setView(start,15);
+    L.tileLayer('https://{s}.tile.openstreetmap' + '.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(pMap);
+    pMap.on('moveend',()=>{
+      clearTimeout(mvTmr);
+      mvTmr=setTimeout(()=>{
+        let ctr=pMap.getCenter();
+        revPin(ctr.lat,ctr.lng);
+      },350);
+    });
+  } else {
+    setTimeout(()=>{pMap.invalidateSize();pMap.setView(start,15);},100);
+  }
+  revPin(start[0],start[1]);
+}
+function closePicker(){mxModal.style.display='none';}
+function renderMx(arr){
+  mxList.innerHTML='';
+  arr.forEach(item=>{
+    let d=document.createElement('div');
+    d.className='mx-pitem';
+    d.textContent='📍 '+item.n;
+    d.onclick=()=>{mxAddr.innerText=item.n;pMap.setView(item.c,16);};
+    mxList.appendChild(d);
+  });
+}
+function filterMx(){
+  let q=mxSrch.value.toLowerCase();
+  renderMx(GENSAN.filter(x=>x.n.toLowerCase().includes(q)));
+}
+function geoSearch(){
+  let q=mxSrch.value.trim();if(!q)return;
+  mxAddr.innerText='Searching '+q+'...';
+  fetch('https://nominatim.openstreetmap' + '.org/search?format=json&limit=1&q='+encodeURIComponent(q+', General Santos City, Philippines'))
+  .then(r=>r.json()).then(d=>{
+    if(!d.length){mxAddr.innerText=q+', GenSan';return;}
+    let lat=parseFloat(d[0].lat),lng=parseFloat(d[0].lon);
+    pMap.setView([lat,lng],16);
+    mxAddr.innerText=q;
+  }).catch(()=>{mxAddr.innerText=q+', GenSan';});
+}
+function revPin(lat,lng){
+  mxAddr.innerText=lat.toFixed(4)+', '+lng.toFixed(4)+' (Locating...)';
   fetch('https://nominatim.openstreetmap' + '.org/reverse?format=json&lat='+lat+'&lon='+lng)
   .then(r=>r.json()).then(d=>{
     let a=d.address||{};
-    let st=a.road||a.pedestrian||a.suburb||a.neighbourhood||a.village||'';
+    let st=a.road||a.amenity||a.shop||a.pedestrian||a.suburb||'';
     let br=a.village||a.suburb||a.quarter||a.town||'GenSan';
-    elId.value=st?(st+', '+br):(d.display_name?d.display_name.split(',').slice(0,2).join(','):br);
-  }).catch(()=>{elId.value=lat.toFixed(4)+', '+lng.toFixed(4);});
+    mxAddr.innerText=st?(st+', '+br):(d.display_name?d.display_name.split(',').slice(0,2).join(','):br);
+  }).catch(()=>{mxAddr.innerText=lat.toFixed(4)+', '+lng.toFixed(4);});
 }
-map.on('click',e=>{
-  if(pts.length>=2)rstMap();
-  pts.push(e.latlng);mks.push(L.marker(e.latlng).addTo(map));
-  if(pts.length==1)revGeo(e.latlng.lat,e.latlng.lng,pIn);
-  if(pts.length==2){revGeo(e.latlng.lat,e.latlng.lng,dIn);let km=Math.max(1,+(map.distance(pts[0],pts[1])/1000*1.25).toFixed(1));kmIn.value=km;calcD();}
-});
-function rstMap(){pts=[];mks.forEach(m=>map.removeLayer(m));mks=[];pIn.value='';dIn.value='';kmIn.value=2;calcD();}
-function srchMap(){
-  let q=mapSearch.value.trim();if(!q)return;
-  fetch('https://nominatim.openstreetmap' + '.org/search?format=json&limit=1&q='+encodeURIComponent(q+', General Santos City, Philippines'))
-  .then(r=>r.json()).then(d=>{
-    if(!d.length){alert('Hindi mahanap ang lugar sa GenSan.');return;}
-    let lat=parseFloat(d[0].lat),lng=parseFloat(d[0].lon);
-    map.setView([lat,lng],16);
-    if(pts.length>=2)rstMap();
-    let ll=L.latLng(lat,lng);
-    pts.push(ll);mks.push(L.marker(ll).addTo(map));
-    if(pts.length==1)pIn.value=q;
-    if(pts.length==2){dIn.value=q;let km=Math.max(1,+(map.distance(pts[0],pts[1])/1000*1.25).toFixed(1));kmIn.value=km;calcD();}
-    mapSearch.value='';
-  }).catch(()=>alert('Error sa pag-search.'));
-}
-const GS_COORDS = {
-  "KCC Mall of GenSan":[6.1182,125.1818],"SM City General Santos":[6.1154,125.1783],
-  "Robinsons Place GenSan":[6.1193,125.1862],"Gaisano Mall of GenSan":[6.1171,125.1774],
-  "Veranza Mall GenSan":[6.1189,125.1825],"Oval Plaza / City Hall":[6.1128,125.1717],
-  "Bulaong Terminal":[6.1144,125.1642],"GenSan Fish Port Complex":[6.0592,125.1503],
-  "GenSan Airport (Tambler)":[6.0580,125.0961],"Lagao Gym / Public Market":[6.1248,125.1882],
-  "Brgy. Labangal":[6.1086,125.1528],"Brgy. Calumpang":[6.0858,125.1561],
-  "Brgy. Lagao":[6.1264,125.1895],"Brgy. Fatima (Uhaw)":[6.0715,125.1186],
-  "Brgy. San Isidro":[6.1436,125.1831],"Brgy. Apopong":[6.1362,125.1384],
-  "Brgy. Bula":[6.1035,125.1852],"Brgy. City Heights":[6.1292,125.1731],
-  "Brgy. Dadiangas North":[6.1205,125.1715],"Brgy. Dadiangas South":[6.1088,125.1722],
-  "Brgy. Dadiangas East":[6.1145,125.1788],"Brgy. Dadiangas West":[6.1122,125.1655],
-  "Brgy. Tambler":[6.0465,125.1342],"Brgy. Mabuhay":[6.1685,125.1692],
-  "Brgy. Katangawan":[6.1552,125.2185]
-};
-function openList(slot){
-  document.getElementById('list1').style.display = slot===1 ? 'block' : 'none';
-  document.getElementById('list2').style.display = slot===2 ? 'block' : 'none';
-  filterList(slot);
-}
-function filterList(slot){
-  let inp = document.getElementById(slot===1 ? 'pIn' : 'dIn');
-  let box = document.getElementById('list'+slot);
-  let q = inp.value.toLowerCase();
-  let items = Object.keys(GS_COORDS).filter(k => k.toLowerCase().includes(q));
-  box.innerHTML = '';
-  if(!items.length){ box.style.display='none'; return; }
-  box.style.display = 'block';
-  items.forEach(k => {
-    let div = document.createElement('div');
-    div.textContent = '📍 ' + k;
-    div.style.cssText = 'padding:10px 12px;border-bottom:1px solid #f3f4f6;font-size:.88rem;font-weight:700;cursor:pointer';
-    div.onclick = () => choosePlace(slot, k);
-    box.appendChild(div);
-  });
-}
-function choosePlace(slot, name){
-  let inp = document.getElementById(slot===1 ? 'pIn' : 'dIn');
-  inp.value = name;
-  document.getElementById('list'+slot).style.display = 'none';
-  let c = GS_COORDS[name];
-  if(!c) return;
-  let ll = L.latLng(c[0], c[1]);
-  if(slot === 1){
-    if(mks[0]) map.removeLayer(mks[0]);
-    pts[0] = ll; mks[0] = L.marker(ll).addTo(map);
-  } else {
-    if(mks[1]) map.removeLayer(mks[1]);
-    pts[1] = ll; mks[1] = L.marker(ll).addTo(map);
+function confirmPin(){
+  let ctr=pMap.getCenter();
+  let txt=mxAddr.innerText;
+  if(curSlot===1){pLL=[ctr.lat,ctr.lng];pName=txt;pTxt.innerText=txt;}
+  else{dLL=[ctr.lat,ctr.lng];dName=txt;dTxt.innerText=txt;}
+  if(pLL&&dLL){
+    let km=Math.max(1,+(L.latLng(pLL).distanceTo(L.latLng(dLL))/1000*1.25).toFixed(1));
+    kmIn.value=km;
   }
-  map.setView(ll, 14);
-  if(pts[0] && pts[1]){
-    let km = Math.max(1, +(map.distance(pts[0], pts[1])/1000*1.25).toFixed(1));
-    kmIn.value = km; calcD();
-  }
+  recalc();
+  closePicker();
 }
-function selVeh(el,v,b,r){document.querySelectorAll('.svc-card').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');veh=v;base=b;rate=r;sn.value=v;addLbl.innerText=v=='Motor'?'🛍️ Pabili / Queueing Service (+P20)':'💪 Heavy Lifting Helper (+P50)';calcD();}
-function setCat(c){cat=c;document.getElementById('cat').value=c;tDel.classList.toggle('active',c=='Delivery');tAir.classList.toggle('active',c=='Aircon');delBox.style.display=c=='Delivery'?'block':'none';airBox.style.display=c=='Aircon'?'block':'none';subBtn.innerText=c=='Delivery'?'✅ Book Delivery Now':'✅ Book Aircon Service';c=='Delivery'?calcD():calcA();}
-function calcD(){let km=parseFloat(kmIn.value)||2,ex=Math.max(0,km-2)*rate,ad=addOn.checked?(veh=='Motor'?20:50):0,tot=base+ex+ad;dp.innerText='P'+tot.toFixed(2);fDesc.innerText=veh+' • '+km+' km';tp.value=tot;cm.value=(tot*0.15).toFixed(2);dk.value=km;}
-function calcA(){let o=aType.options[aType.selectedIndex],tot=parseFloat(o.dataset.p);sn.value=o.value;dp.innerText='P'+tot.toFixed(2);fDesc.innerText=o.value;tp.value=tot;cm.value=(tot*0.15).toFixed(2);dk.value=0;}
-function prep(){pa.value=cat=='Delivery'?(pIn.value||'GenSan Pickup'):(aAddr.value||'GenSan Home');da.value=cat=='Delivery'?(dIn.value||'GenSan Drop-off'):'';return true;}
-
+function pickSvc(el,c,s,b,r){
+  document.querySelectorAll('.svc-pill').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');
+  curCat=c;curSvc=s;curBase=b;curRate=r;
+  cat.value=c;sn.value=s;
+  dropRow.style.display=c==='Delivery'?'flex':'none';
+  delOpts.style.display=c==='Delivery'?'flex':'none';
+  addLbl.innerText=s==='Motor'?'🛍️ Pabili (+P20)':'💪 Helper (+P50)';
+  recalc();
+}
+function recalc(){
+  let km=parseFloat(kmIn.value)||2;
+  let ex=curCat==='Delivery'?Math.max(0,km-2)*curRate:0;
+  let ad=(curCat==='Delivery'&&addOn.checked)?(curSvc==='Motor'?20:50):0;
+  let tot=curBase+ex+ad;
+  dp.innerText='P'+tot.toFixed(2);
+  fDesc.innerText=curCat==='Delivery'?(curSvc+' • '+km+' km'):curSvc;
+  tp.value=tot;cm.value=(tot*0.15).toFixed(2);dk.value=curCat==='Delivery'?km:0;
+}
+function prepBook(){
+  if(!pName){alert('Pindutin muna ang Pickup Location!');return false;}
+  if(curCat==='Delivery'&&!dName){alert('Pindutin muna ang Drop-off Location!');return false;}
+  pa.value=pName;da.value=curCat==='Delivery'?dName:'';
+  return true;
+}
 {L}/script{R}
 ''')
+
 
 PART = h('''
 {% if not ap %}
