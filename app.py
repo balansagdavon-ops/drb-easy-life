@@ -3,23 +3,52 @@ from flask import Flask, render_template_string, request, redirect, session, fla
 
 app = Flask(chr(95)*2 + 'name' + chr(95)*2)
 app.secret_key = os.environ.get('SECRET_KEY', 'drb_gensan_secure_2026')
-DB = 'drb_easylife.db'
+DB_URL = os.environ.get('DATABASE_URL', '').strip()
+
+class DBConn:
+    def __init__(self):
+        if DB_URL:
+            import psycopg2, psycopg2.extras
+            self.pg = True
+            self.conn = psycopg2.connect(DB_URL)
+            self.cur_factory = psycopg2.extras.RealDictCursor
+        else:
+            self.pg = False
+            self.conn = sqlite3.connect('drb_easylife.db')
+            self.conn.row_factory = sqlite3.Row
+    def __enter__(self):
+        return self
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type: self.conn.rollback()
+        else: self.conn.commit()
+        self.conn.close()
+    def execute(self, sql, params=()):
+        if self.pg:
+            sql = sql.replace('?', '%s').replace('INTEGER PRIMARY KEY AUTOINCREMENT', 'SERIAL PRIMARY KEY')
+            sql = sql.replace('INSERT OR IGNORE INTO blocked_numbers(phone,reason) VALUES(%s,%s)', 'INSERT INTO blocked_numbers(phone,reason) VALUES(%s,%s) ON CONFLICT (phone) DO NOTHING')
+            sql = sql.replace('INSERT OR IGNORE INTO settings(k,v) VALUES(%s,%s)', 'INSERT INTO settings(k,v) VALUES(%s,%s) ON CONFLICT (k) DO NOTHING')
+            cur = self.conn.cursor(cursor_factory=self.cur_factory)
+            cur.execute(sql, params)
+            return cur
+        return self.conn.execute(sql, params)
+    def insert_id(self, sql, params=()):
+        if self.pg:
+            cur = self.execute(sql + ' RETURNING id', params)
+            return cur.fetchone()['id']
+        return self.execute(sql, params).lastrowid
 
 def get_db():
-    c = sqlite3.connect(DB)
-    c.row_factory = sqlite3.Row
-    return c
+    return DBConn()
 
 def init_db():
     with get_db() as c:
+        c.execute('''CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)''')
+        c.execute("INSERT OR IGNORE INTO settings(k,v) VALUES(?,?)", ('admin_pass', 'drbGenSan2026!'))
         c.execute('''CREATE TABLE IF NOT EXISTS partners (
             id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, phone TEXT UNIQUE,
             pin TEXT DEFAULT '1234', pin_reset INTEGER DEFAULT 0,
             service_type TEXT, plate_or_skill TEXT, wallet REAL DEFAULT 0, status TEXT DEFAULT 'Pending'
         )''')
-        for col in ["pin TEXT DEFAULT '1234'", "pin_reset INTEGER DEFAULT 0"]:
-            try: c.execute(f"ALTER TABLE partners ADD COLUMN {col}")
-            except: pass
         c.execute('''CREATE TABLE IF NOT EXISTS bookings (
             id INTEGER PRIMARY KEY AUTOINCREMENT, customer_name TEXT, customer_phone TEXT,
             category TEXT, service_name TEXT, pickup_address TEXT, dropoff_address TEXT,
@@ -30,6 +59,12 @@ def init_db():
         c.execute('''CREATE TABLE IF NOT EXISTS blocked_numbers (
             phone TEXT PRIMARY KEY, reason TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )''')
+
+def get_admin_pass():
+    with get_db() as c:
+        row = c.execute("SELECT v FROM settings WHERE k='admin_pass'").fetchone()
+        return row['v'] if row else 'drbGenSan2026!'
+
 
 def h(s):
     return s.replace('{L}', chr(60)).replace('{R}', chr(62))
@@ -378,6 +413,13 @@ ADMD = h('''
 {L}/div{R}
 {% endif %}
 {L}/div{R}
+
+{L}div class="card" style="max-width:460px"{R}
+{L}h3 style="margin:0 0 8px;font-size:1.05rem"{R}🔑 Change Admin Password{L}/h3{R}
+{L}form method="POST" action="/admin/chpass" style="display:flex;gap:8px"{R}
+{L}input type="password" name="new_pw" required placeholder="New Admin Password (min 4 chars)" style="margin:0"{R}
+{L}button class="submit-em" style="width:auto;padding:0 16px;font-size:.85rem"{R}Save Password{L}/button{R}
+{L}/form{R}{L}/div{R}
 ''')
 
 def pg(t, **k):
@@ -460,11 +502,11 @@ def preg():
         return redirect('/partner')
     try:
         with get_db() as c:
-            nid = c.execute('INSERT INTO partners(name,phone,pin,service_type,plate_or_skill) VALUES(?,?,?,?,?)',
-                            (f['name'], ph, pin, f['service_type'], f['plate_or_skill'])).lastrowid
+            nid = c.insert_id('INSERT INTO partners(name,phone,pin,service_type,plate_or_skill) VALUES(?,?,?,?,?)',
+                              (f['name'], ph, pin, f['service_type'], f['plate_or_skill']))
         session['pid'] = nid
         flash('Registered! Hintayin ang Admin approval (+P100 starter load).', 'success')
-    except sqlite3.IntegrityError:
+    except Exception:
         flash('Naka-register na ang mobile number na ito. Mag-login gamit ang 4-Digit PIN mo.', 'error')
     return redirect('/partner')
 
@@ -502,7 +544,7 @@ def pdone(bid):
 @app.route('/admin', methods=['GET', 'POST'])
 def adm():
     if request.method == 'POST':
-        if request.form.get('pw') == 'drbGenSan2026!':
+        if request.form.get('pw') == get_admin_pass():
             session['adm'] = True
             return redirect('/admin')
         flash('Wrong password!', 'error')
@@ -515,6 +557,18 @@ def adm():
         tc = c.execute('SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status IN("Accepted","Completed")').fetchone()[0]
         cc = c.execute('SELECT COUNT(*) FROM bookings WHERE status="Completed"').fetchone()[0]
     return pg(ADMD, partners=ps, bookings=bk_list, blocked=bl_list, tc=tc, cc=cc)
+
+@app.route('/admin/chpass', methods=['POST'])
+def achpass():
+    if session.get('adm'):
+        npw = request.form.get('new_pw', '').strip()
+        if len(npw) >= 4:
+            with get_db() as c:
+                c.execute("UPDATE settings SET v=? WHERE k='admin_pass'", (npw,))
+            flash('Bagong Admin Password na-save na sa permanent database!', 'success')
+        else:
+            flash('Dapat at least 4 characters ang password.', 'error')
+    return redirect('/admin')
 
 @app.route(f'/admin/app/{L}int:pid{R}', methods=['POST'])
 def aapp(pid):
