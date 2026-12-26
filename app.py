@@ -64,6 +64,11 @@ def init_db():
         c.execute('''CREATE TABLE IF NOT EXISTS blocked_numbers (
             phone TEXT PRIMARY KEY, reason TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )''')
+        try: c.execute('ALTER TABLE bookings ADD COLUMN rider_lat REAL')
+        except Exception: pass
+        try: c.execute('ALTER TABLE bookings ADD COLUMN rider_lng REAL')
+        except Exception: pass
+
 
 def get_admin_pass():
     with get_db() as c:
@@ -214,23 +219,44 @@ body{padding-bottom:68px}
 {L}/form{R}{L}/div{R}{L}/div{R}
 {L}div id="tabAct" style="display:none"{R}
 {L}div class="mx-box"{R}
-{L}h3 style="margin:0 0 10px;font-size:1.05rem"{R}📋 Live Bookings & Activity (GenSan){L}/h3{R}
+{L}div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"{R}
+{L}h3 style="margin:0;font-size:1.05rem"{R}📋 Live Bookings & Rider Tracker{L}/h3{R}
+{L}span style="font-size:.72rem;color:#059669;font-weight:800"{R}● Auto-Updating{L}/span{R}
+{L}/div{R}
 {% for b in bookings %}
-{L}div style="padding:10px 0;border-bottom:1px solid #f3f4f6;display:flex;justify-content:space-between;align-items:center;gap:8px"{R}
+{L}div style="padding:12px 0;border-bottom:1px solid #f3f4f6"{R}
+{L}div style="display:flex;justify-content:space-between;align-items:center;gap:8px"{R}
 {L}div{R}{L}b{R}{{ b.service_name }}{L}/b{R} {L}span class="badge b-{{ b.status }}"{R}{{ b.status }}{L}/span{R}{L}br{R}
 {L}small style="color:#4b5563"{R}📍 {{ b.pickup_address }} {% if b.dropoff_address %}→ {{ b.dropoff_address }}{% endif %}{L}/small{R}{L}/div{R}
 {L}div style="text-align:right"{R}
 {L}b style="color:#059669;display:block"{R}P{{ "%.0f"|format(b.total_price) }}{L}/b{R}
 {% if b.status == "Open" %}
 {L}form method="POST" action="/cancel/{{ b.id }}" style="margin-top:4px" onsubmit="return confirm('I-cancel ang booking na ito?')"{R}
-{L}input type="hidden" name="phone" value="{{ b.customer_phone }}"{R}
 {L}button style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:6px;padding:2px 8px;font-size:.72rem;font-weight:800;cursor:pointer"{R}✕ Cancel{L}/button{R}
 {L}/form{R}
 {% endif %}
+{L}/div{R}{L}/div{R}
+{% if b.status == "Accepted" and b.partner_name %}
+{L}div style="margin-top:8px;padding:8px 10px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:8px"{R}
+{L}div style="font-size:.82rem"{R}{L}b style="color:#065f46"{R}🛵 Rider: {{ b.partner_name }}{L}/b{R}{L}br{R}{L}small style="color:#047857"{R}Papunta na sa pickup/dropoff mo!{L}/small{R}{L}/div{R}
+{L}button type="button" onclick="trackRider({{ b.id }},'{{ b.partner_name }}')" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap"{R}📍 Track Live{L}/button{R}
 {L}/div{R}
+{% endif %}
 {L}/div{R}
 {% else %}{L}p style="color:#6b7280;font-size:.88rem"{R}Wala pang booking ngayon.{L}/p{R}{% endfor %}
 {L}/div{R}{L}/div{R}
+
+{L}div id="trkModal" class="mx-modal"{R}
+{L}div class="mx-mtop"{R}
+{L}button type="button" onclick="closeTrk()" style="background:none;border:none;color:#fff;font-size:1.3rem;font-weight:900;cursor:pointer;padding:0 6px"{R}‹{L}/button{R}
+{L}b id="trkTitle" style="font-size:.95rem"{R}🛵 Live Rider Location{L}/b{R}
+{L}/div{R}
+{L}div id="trkMap" style="flex:1;width:100%"{R}{L}/div{R}
+{L}div class="mx-mbot"{R}
+{L}div id="trkStat" style="font-size:.88rem;font-weight:800;color:#065f46;margin-bottom:8px"{R}Hinahanap ang live GPS ng rider...{L}/div{R}
+{L}button type="button" onclick="closeTrk()" class="submit-gd" style="margin:0"{R}Isara ang Tracker{L}/button{R}
+{L}/div{R}{L}/div{R}
+
 
 
 {L}div id="mxModal" class="mx-modal"{R}
@@ -388,6 +414,31 @@ function prepBook(){
   subBtn.disabled=true;subBtn.innerText='⏳ Submitting...';
   return true;
 }
+let tMap=null,tMk=null,tInt=null;
+function trackRider(bid,rname){
+  trkModal.style.display='flex';
+  trkTitle.innerText='🛵 Live Byahe: '+rname;
+  if(!tMap){
+    tMap=L.map('trkMap').setView([6.1164,125.1716],15);
+    L.tileLayer('https://{s}.tile.openstreetmap' + '.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(tMap);
+  } else { setTimeout(()=>tMap.invalidateSize(),100); }
+  function poll(){
+    fetch('/api/gps/'+bid).then(r=>r.json()).then(d=>{
+      if(d.rider_lat&&d.rider_lng){
+        let ll=[d.rider_lat,d.rider_lng];
+        if(!tMk) tMk=L.marker(ll).addTo(tMap); else tMk.setLatLng(ll);
+        tMap.setView(ll,16);
+        trkStat.innerText='🟢 Live GPS Active ('+d.status+') • Updated just now';
+      } else {
+        trkStat.innerText='🟡 Naka-accept na si '+rname+' (Hinihintay ang GPS signal ng phone niya)';
+      }
+    });
+  }
+  poll(); clearInterval(tInt); tInt=setInterval(poll,4000);
+}
+function closeTrk(){trkModal.style.display='none';clearInterval(tInt);}
+setInterval(()=>{if(tabAct.style.display==='block'&&trkModal.style.display!=='flex')location.reload();},10000);
+
 
 {L}/script{R}
 ''')
@@ -480,6 +531,16 @@ Naka-{L}strong{R}Pending{L}/strong{R} pa ang account mo. Hintayin ang Admin appr
 {% if b.status=='Open' %}
 {L}form method="POST" action="/partner/acc/{{ b.id }}" style="margin:0"{R}{L}button class="submit-em" style="padding:9px 18px;font-size:.88rem"{R}✅ Accept Job{L}/button{R}{L}/form{R}
 {% elif b.status=='Accepted' and b.partner_id==ap.id %}
+{L}div style="font-size:.78rem;color:#059669;font-weight:800;margin-bottom:6px" id="gpsSt{{ b.id }}"{R}📡 Live GPS Tracking Active{L}/div{R}
+{L}script{R}
+if(navigator.geolocation){
+  navigator.geolocation.watchPosition(p=>{
+    fetch('/api/gps/{{ b.id }}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:p.coords.latitude,lng:p.coords.longitude})});
+    document.getElementById('gpsSt{{ b.id }}').innerText='🟢 Live GPS Sent ('+p.coords.latitude.toFixed(4)+', '+p.coords.longitude.toFixed(4)+')';
+  },()=>{document.getElementById('gpsSt{{ b.id }}').innerText='⚠️ I-allow ang Location/GPS sa browser para makita ka ng customer';},{enableHighAccuracy:true});
+}
+{L}/script{R}
+
 {L}form method="POST" action="/partner/done/{{ b.id }}" style="margin:0"{R}{L}button class="submit-gd" style="padding:9px 18px;font-size:.88rem"{R}🎉 Mark Completed{L}/button{R}{L}/form{R}
 {% endif %}
 {L}/div{R}{L}/div{R}
@@ -620,6 +681,19 @@ def cust_cancel(bid):
         else:
             flash('Hindi na ma-cancel dahil may rider nang tumanggap o tapos na.', 'error')
     return redirect('/')
+@app.route(f'/api/gps/{chr(60)}int:bid{chr(62)}', methods=['GET', 'POST'])
+def api_gps(bid):
+    from flask import jsonify
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        if data.get('lat') and data.get('lng'):
+            with get_db() as c:
+                c.execute('UPDATE bookings SET rider_lat=?, rider_lng=? WHERE id=?', (float(data['lat']), float(data['lng']), bid))
+        return jsonify({'ok': True})
+    with get_db() as c:
+        b = c.execute('SELECT status, partner_name, rider_lat, rider_lng FROM bookings WHERE id=?', (bid,)).fetchone()
+    return jsonify(dict(b)) if b else jsonify({})
+
 
 @app.route('/partner')
 def prt():
