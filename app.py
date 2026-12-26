@@ -226,11 +226,10 @@ CUST = h('''
 {L}script{R}
 let base=45,rate=10,veh='Motor',cat='Delivery',pts=[],mks=[];
 let map=L.map('map').setView([6.1164,125.1716],13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap' + '.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
 function revGeo(lat,lng,elId){
   elId.value=lat.toFixed(4)+', '+lng.toFixed(4)+' (Loading...)';
-    fetch('https://nominatim.openstreetmap' + '.org/reverse?format=json&lat='+lat+'&lon='+lng)
-
+  fetch('https://nominatim.openstreetmap' + '.org/reverse?format=json&lat='+lat+'&lon='+lng)
   .then(r=>r.json()).then(d=>{
     let a=d.address||{};
     let st=a.road||a.pedestrian||a.suburb||a.neighbourhood||a.village||'';
@@ -249,16 +248,16 @@ function srchMap(){
   let q=mapSearch.value.trim();if(!q)return;
   fetch('https://nominatim.openstreetmap' + '.org/search?format=json&limit=1&q='+encodeURIComponent(q+', General Santos City, Philippines'))
   .then(r=>r.json()).then(d=>{
-    if(!d.length){alert('Hindi mahanap ang lugar sa GenSan. Subukan ang ibang landmark o pumili sa dropdown.');return;}
+    if(!d.length){alert('Hindi mahanap ang lugar sa GenSan.');return;}
     let lat=parseFloat(d[0].lat),lng=parseFloat(d[0].lon);
     map.setView([lat,lng],16);
     if(pts.length>=2)rstMap();
-    let ll={lat:lat,lng:lng};
+    let ll=L.latLng(lat,lng);
     pts.push(ll);mks.push(L.marker(ll).addTo(map));
     if(pts.length==1)pIn.value=q;
     if(pts.length==2){dIn.value=q;let km=Math.max(1,+(map.distance(pts[0],pts[1])/1000*1.25).toFixed(1));kmIn.value=km;calcD();}
     mapSearch.value='';
-  }).catch(()=>alert('Error sa pag-search. Pumili na lang sa dropdown o i-click ang mapa.'));
+  }).catch(()=>alert('Error sa pag-search.'));
 }
 const GS_COORDS = {
   "KCC Mall of GenSan":[6.1182,125.1818],"SM City General Santos":[6.1154,125.1783],
@@ -285,9 +284,16 @@ function filterList(slot){
   let box = document.getElementById('list'+slot);
   let q = inp.value.toLowerCase();
   let items = Object.keys(GS_COORDS).filter(k => k.toLowerCase().includes(q));
+  box.innerHTML = '';
   if(!items.length){ box.style.display='none'; return; }
   box.style.display = 'block';
-  box.innerHTML = items.map(k => '<div onclick="choosePlace('+slot+',\''+k+'\')" style="padding:10px 12px;border-bottom:1px solid #f3f4f6;font-size:.88rem;font-weight:700;cursor:pointer">📍 '+k+'</div>').join('');
+  items.forEach(k => {
+    let div = document.createElement('div');
+    div.textContent = '📍 ' + k;
+    div.style.cssText = 'padding:10px 12px;border-bottom:1px solid #f3f4f6;font-size:.88rem;font-weight:700;cursor:pointer';
+    div.onclick = () => choosePlace(slot, k);
+    box.appendChild(div);
+  });
 }
 function choosePlace(slot, name){
   let inp = document.getElementById(slot===1 ? 'pIn' : 'dIn');
@@ -309,13 +315,12 @@ function choosePlace(slot, name){
     kmIn.value = km; calcD();
   }
 }
-
-
 function selVeh(el,v,b,r){document.querySelectorAll('.svc-card').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');veh=v;base=b;rate=r;sn.value=v;addLbl.innerText=v=='Motor'?'🛍️ Pabili / Queueing Service (+P20)':'💪 Heavy Lifting Helper (+P50)';calcD();}
 function setCat(c){cat=c;document.getElementById('cat').value=c;tDel.classList.toggle('active',c=='Delivery');tAir.classList.toggle('active',c=='Aircon');delBox.style.display=c=='Delivery'?'block':'none';airBox.style.display=c=='Aircon'?'block':'none';subBtn.innerText=c=='Delivery'?'✅ Book Delivery Now':'✅ Book Aircon Service';c=='Delivery'?calcD():calcA();}
 function calcD(){let km=parseFloat(kmIn.value)||2,ex=Math.max(0,km-2)*rate,ad=addOn.checked?(veh=='Motor'?20:50):0,tot=base+ex+ad;dp.innerText='P'+tot.toFixed(2);fDesc.innerText=veh+' • '+km+' km';tp.value=tot;cm.value=(tot*0.15).toFixed(2);dk.value=km;}
 function calcA(){let o=aType.options[aType.selectedIndex],tot=parseFloat(o.dataset.p);sn.value=o.value;dp.innerText='P'+tot.toFixed(2);fDesc.innerText=o.value;tp.value=tot;cm.value=(tot*0.15).toFixed(2);dk.value=0;}
 function prep(){pa.value=cat=='Delivery'?(pIn.value||'GenSan Pickup'):(aAddr.value||'GenSan Home');da.value=cat=='Delivery'?(dIn.value||'GenSan Drop-off'):'';return true;}
+
 {L}/script{R}
 ''')
 
