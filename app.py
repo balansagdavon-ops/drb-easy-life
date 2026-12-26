@@ -25,6 +25,9 @@ class DBConn:
     def execute(self, sql, params=()):
         if self.pg:
             sql = sql.replace('?', '%s').replace('INTEGER PRIMARY KEY AUTOINCREMENT', 'SERIAL PRIMARY KEY')
+            for st in ['"Open"', '"Accepted"', '"Completed"', '"Cancelled"']:
+                             sql = sql.replace(st, st.replace(chr(34), chr(39)))
+
             sql = sql.replace('INSERT OR IGNORE INTO blocked_numbers(phone,reason) VALUES(%s,%s)', 'INSERT INTO blocked_numbers(phone,reason) VALUES(%s,%s) ON CONFLICT (phone) DO NOTHING')
             sql = sql.replace('INSERT OR IGNORE INTO settings(k,v) VALUES(%s,%s)', 'INSERT INTO settings(k,v) VALUES(%s,%s) ON CONFLICT (k) DO NOTHING')
             cur = self.conn.cursor(cursor_factory=self.cur_factory)
@@ -442,7 +445,7 @@ def bk():
         if c.execute('SELECT 1 FROM blocked_numbers WHERE phone=?', (ph,)).fetchone():
             flash('Blocked ang mobile number na ito dahil sa fake booking report.', 'error')
             return redirect('/')
-        if c.execute('SELECT COUNT(*) FROM bookings WHERE customer_phone=? AND status="Open"', (ph,)).fetchone()[0] >= 2:
+                if list(c.execute("SELECT COUNT(*) FROM bookings WHERE customer_phone=? AND status='Open'", (ph,)).fetchone().values())[0] >= 2:
             flash('May 2 active bookings ka pa. Hintayin munang ma-accept bago mag-book ulit.', 'error')
             return redirect('/')
         c.execute('INSERT INTO bookings(customer_name,customer_phone,category,service_name,pickup_address,dropoff_address,distance_km,addon_note,total_price,commission) VALUES(?,?,?,?,?,?,?,?,?,?)',
@@ -554,8 +557,9 @@ def adm():
         ps = c.execute('SELECT * FROM partners ORDER BY id DESC').fetchall()
         bk_list = c.execute('SELECT * FROM bookings ORDER BY id DESC LIMIT 40').fetchall()
         bl_list = c.execute('SELECT * FROM blocked_numbers ORDER BY created_at DESC').fetchall()
-        tc = c.execute('SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status IN("Accepted","Completed")').fetchone()[0]
-        cc = c.execute('SELECT COUNT(*) FROM bookings WHERE status="Completed"').fetchone()[0]
+             tc = list(c.execute("SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status IN('Accepted','Completed')").fetchone().values())[0]
+     cc = list(c.execute("SELECT COUNT(*) FROM bookings WHERE status='Completed'").fetchone().values())[0]
+
     return pg(ADMD, partners=ps, bookings=bk_list, blocked=bl_list, tc=tc, cc=cc)
 
 @app.route('/admin/chpass', methods=['POST'])
