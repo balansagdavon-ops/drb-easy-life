@@ -445,7 +445,8 @@ def bk():
         if c.execute('SELECT 1 FROM blocked_numbers WHERE phone=?', (ph,)).fetchone():
             flash('Blocked ang mobile number na ito dahil sa fake booking report.', 'error')
             return redirect('/')
-                if list(c.execute("SELECT COUNT(*) FROM bookings WHERE customer_phone=? AND status='Open'", (ph,)).fetchone().values())[0] >= 2:
+        if list(c.execute("SELECT COUNT(*) FROM bookings WHERE customer_phone=? AND status='Open'", (ph,)).fetchone().values())[0] >= 2:
+
             flash('May 2 active bookings ka pa. Hintayin munang ma-accept bago mag-book ulit.', 'error')
             return redirect('/')
         c.execute('INSERT INTO bookings(customer_name,customer_phone,category,service_name,pickup_address,dropoff_address,distance_km,addon_note,total_price,commission) VALUES(?,?,?,?,?,?,?,?,?,?)',
